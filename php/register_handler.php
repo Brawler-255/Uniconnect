@@ -11,6 +11,9 @@ $name = trim($_POST["name"] ?? "");
 $email = strtolower(trim($_POST["email"] ?? ""));
 $phone = trim($_POST["phone"] ?? "");
 $registration_number = strtoupper(trim($_POST["registration_number"] ?? ""));
+$college_id = (int) ($_POST["college_id"] ?? 0);
+$department_id = (int) ($_POST["department_id"] ?? 0);
+$program_id = (int) ($_POST["program_id"] ?? 0);
 $password = $_POST["password"] ?? "";
 $confirm_password = $_POST["confirm_password"] ?? "";
 
@@ -32,6 +35,10 @@ if ($registration_number === "") {
     $errors[] = "Please enter your registration number.";
 }
 
+if ($college_id <= 0 || $department_id <= 0 || $program_id <= 0) {
+    $errors[] = "Please select your college, department and program.";
+}
+
 if (strlen($password) < 8) {
     $errors[] = "Password must contain at least 8 characters.";
 }
@@ -46,7 +53,10 @@ if ($errors) {
         "name" => $name,
         "email" => $email,
         "phone" => $phone,
-        "registration_number" => $registration_number
+        "registration_number" => $registration_number,
+        "college_id" => $college_id,
+        "department_id" => $department_id,
+        "program_id" => $program_id
     ];
 
     header("Location: ../register.php");
@@ -75,7 +85,10 @@ if ($check->num_rows > 0) {
         "name" => $name,
         "email" => $email,
         "phone" => $phone,
-        "registration_number" => $registration_number
+        "registration_number" => $registration_number,
+        "college_id" => $college_id,
+        "department_id" => $department_id,
+        "program_id" => $program_id
     ];
 
     header("Location: ../register.php");
@@ -101,7 +114,49 @@ if ($check->num_rows > 0) {
         "name" => $name,
         "email" => $email,
         "phone" => $phone,
-        "registration_number" => $registration_number
+        "registration_number" => $registration_number,
+        "college_id" => $college_id,
+        "department_id" => $department_id,
+        "program_id" => $program_id
+    ];
+
+    header("Location: ../register.php");
+    exit;
+}
+$check->close();
+
+/*
+ * Confirm the chosen program actually exists, is active, and belongs
+ * to the submitted department/college chain (the client-side cascading
+ * dropdowns already enforce this, but never trust the browser alone).
+ */
+$check = $conn->prepare("
+    SELECT p.id
+    FROM programs p
+    INNER JOIN departments d ON d.id = p.department_id
+    WHERE p.id = ?
+      AND p.department_id = ?
+      AND d.college_id = ?
+      AND p.status = 'active'
+      AND d.status = 'active'
+    LIMIT 1
+");
+$check->bind_param("iii", $program_id, $department_id, $college_id);
+$check->execute();
+$check->store_result();
+
+if ($check->num_rows === 0) {
+    $check->close();
+
+    $_SESSION["register_errors"] = ["Please select a valid college, department and program."];
+    $_SESSION["old_register"] = [
+        "name" => $name,
+        "email" => $email,
+        "phone" => $phone,
+        "registration_number" => $registration_number,
+        "college_id" => $college_id,
+        "department_id" => $department_id,
+        "program_id" => $program_id
     ];
 
     header("Location: ../register.php");
@@ -131,21 +186,23 @@ try {
     $stmt->close();
 
     /*
-     * class_id is NULL initially.
-     * Admin can assign the student to the correct class later.
+     * class_id is NULL initially - Admin assigns the specific class
+     * (which also carries level + academic year) at approval time.
+     * program_id is captured now, straight from what the student chose.
      */
     $student_status = "inactive";
     $payment_status = "unpaid";
 
     $stmt = $conn->prepare("
         INSERT INTO students
-            (user_id, class_id, registration_number, full_name, status, payment_status)
+            (user_id, class_id, program_id, registration_number, full_name, status, payment_status)
         VALUES
-            (?, NULL, ?, ?, ?, ?)
+            (?, NULL, ?, ?, ?, ?, ?)
     ");
     $stmt->bind_param(
-        "issss",
+        "iissss",
         $user_id,
+        $program_id,
         $registration_number,
         $name,
         $student_status,
@@ -171,7 +228,10 @@ try {
         "name" => $name,
         "email" => $email,
         "phone" => $phone,
-        "registration_number" => $registration_number
+        "registration_number" => $registration_number,
+        "college_id" => $college_id,
+        "department_id" => $department_id,
+        "program_id" => $program_id
     ];
 
     header("Location: ../register.php");

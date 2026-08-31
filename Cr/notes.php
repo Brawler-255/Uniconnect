@@ -1,7 +1,6 @@
 <?php
 
 require_once "../includes/cr_auth.php";
-require_once "../includes/cloudinary_helper.php";
 
 $module_stmt = $conn->prepare("
     SELECT m.id, m.code, m.name
@@ -99,7 +98,7 @@ $error = $_GET['error'] ?? '';
                             <td><?= htmlspecialchars($n['uploaded_by_name']) ?></td>
                             <td><?= number_format(((int) $n['file_size']) / 1024, 1) ?> KB</td>
                             <td><?= htmlspecialchars($n['created_at']) ?></td>
-                            <td><a class="crs-btn" href="<?= htmlspecialchars(asset_url($n['file_path'])) ?>" target="_blank" rel="noopener">View</a></td>
+                            <td><a class="crs-btn" href="../<?= htmlspecialchars($n['file_path']) ?>" target="_blank" rel="noopener">View</a></td>
                         </tr>
                     <?php endwhile; ?>
                     </tbody>

@@ -3,7 +3,6 @@ $page_title = 'Announcements | UniConnect';
 $page_heading = 'Announcements';
 require_once __DIR__ . "/../includes/admin_auth.php";
 require_once __DIR__ . "/../php/db_con.php";
-require_once __DIR__ . "/../includes/cloudinary_helper.php";
 
 $error = '';
 $success = '';
@@ -36,9 +35,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } elseif ($file['size'] > 15 * 1024 * 1024) {
             $error = 'Attachment is too large. Maximum size is 15MB.';
         } else {
-            $uploaded_url = cloudinary_upload_file($file['tmp_name'], 'uniconnect/announcements');
-            if ($uploaded_url) {
-                $attachment_path = $uploaded_url;
+            $dir = __DIR__ . "/../uploads/announcements";
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = bin2hex(random_bytes(16)) . "." . $ext;
+            if (move_uploaded_file($file['tmp_name'], $dir . "/" . $filename)) {
+                $attachment_path = "uploads/announcements/" . $filename;
                 $attachment_type = $type_map[$ext];
             } else {
                 $error = 'Unable to upload the attachment.';
@@ -123,7 +126,7 @@ $success = $_GET['success'] ?? $success;
                     <td><?= htmlspecialchars($a["title"]) ?></td>
                     <td><?= htmlspecialchars($a["class_name"] ?? "All Students") ?></td>
                     <td><?= htmlspecialchars($a["type"]) ?></td>
-                    <td><?= $a['attachment_path'] ? '<a href="' . htmlspecialchars(asset_url($a['attachment_path'])) . '" target="_blank" rel="noopener">View</a>' : '—' ?></td>
+                    <td><?= $a['attachment_path'] ? '<a href="../' . htmlspecialchars($a['attachment_path']) . '" target="_blank" rel="noopener">View</a>' : '—' ?></td>
                     <td><?= htmlspecialchars($a["created_at"]) ?></td>
                 </tr>
             <?php endwhile; ?>

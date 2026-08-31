@@ -173,3 +173,54 @@ Discussed and scoped together, then built as:
   `student_dashboard.css`.
 - Migration: `sql/schema_updates_phase3_venues.sql` (also folded into
   `sql/schema_updates_ALL.sql`).
+
+### Bug fix — Admin "Record Payment" button did nothing
+`Admin/payments.php` used `data-modal-open` to trigger the payment
+modal, but the page never loaded `js/modal.js` (the script that
+listens for that attribute) — so clicking the button silently did
+nothing. Added the missing `<script>` tag. Swept the whole codebase
+for any other page using `data-modal-open` without loading
+`modal.js`; this was the only one.
+
+### PWA (installable app, "Add to Home Screen")
+Finished and delivered: `manifest.webmanifest`, `sw.js` (network-first
+for PHP pages so logged-in content always stays fresh, cache-first for
+static assets), a full icon set generated from the new UniConnect
+logo (`icons/icon-*.png`, including maskable variants), and two shared
+head snippets — `includes/pwa_head_root.php` (for root-level pages)
+and `includes/pwa_head_sub.php` (for pages one folder deep) — included
+on every rendered page across all four roles. Verified 100% coverage;
+the only page without it is `admin_logout.php`, which is a pure
+redirect with no HTML output, so that's correct.
+
+### Registration: College → Department → Program selection
+- **New `students.program_id`** column (nullable FK to `programs`) —
+  captures the program a student selects at registration immediately,
+  independent of `class_id` (which Admin still assigns at approval,
+  since a class also carries a level + academic year the student
+  wouldn't necessarily know precisely).
+- `register.php` now has cascading **College → Department → Program**
+  dropdowns. The full active hierarchy is embedded once as JSON and
+  filtered client-side with plain JS — no extra network requests, and
+  it keeps working offline-ish in the PWA shell.
+- `php/register_handler.php` validates the submitted program actually
+  belongs to the submitted department/college chain server-side
+  (never trusts the browser alone), and stores it on the new
+  `students.program_id` column.
+- `Admin/student_view.php` now shows the student's chosen program
+  directly (not just inferred from an assigned class), and the class
+  picker is grouped into "Matches student's chosen program" vs "Other
+  classes" so admin isn't hunting through every class in the system.
+  `Admin/students.php`'s list view was updated the same way.
+
+### Admin: Academic Structure management (the gap we identified)
+New `Admin/academic_structure.php` — add/list Colleges, Departments,
+and Programs, each scoped correctly to its parent (a department needs
+a college, a program needs a department). Items are deactivated
+rather than deleted, so existing classes/students referencing them are
+never orphaned. Handlers: `php/admin/create_college.php`,
+`create_department.php`, `create_program.php`,
+`toggle_academic_status.php`.
+
+Migration: `sql/schema_updates_phase4_registration.sql` (also folded
+into `sql/schema_updates_ALL.sql`).

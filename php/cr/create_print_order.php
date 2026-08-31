@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../../includes/cr_auth.php';
-require_once __DIR__ . '/../../includes/cloudinary_helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../../Cr/printing.php');
@@ -82,12 +81,20 @@ if (!in_array($extension, $allowed_extensions, true)) {
     exit;
 }
 
-$uploaded_url = cloudinary_upload_file($file['tmp_name'], 'uniconnect/printing');
+$upload_dir = __DIR__ . '/../../uploads/printing/';
+if (!is_dir($upload_dir)) {
+    mkdir($upload_dir, 0755, true);
+}
 
-if (!$uploaded_url) {
+$new_filename = 'print_cr_' . $user_id . '_' . bin2hex(random_bytes(12)) . '.' . $extension;
+$file_path = $upload_dir . $new_filename;
+
+if (!move_uploaded_file($file['tmp_name'], $file_path)) {
     header('Location: ../../Cr/printing.php?error=' . urlencode('Unable to upload the document.'));
     exit;
 }
+
+$relative_path = 'uploads/printing/' . $new_filename;
 
 // CR print orders use cr_id instead of student_id (see schema_updates_phase2_cr.sql).
 $stmt = $conn->prepare("
@@ -105,11 +112,14 @@ $stmt->bind_param(
     $group_members_json,
     $copies,
     $pages,
-    $uploaded_url,
+    $relative_path,
     $instructions
 );
 
 if (!$stmt->execute()) {
+    if (file_exists($file_path)) {
+        unlink($file_path);
+    }
     $stmt->close();
     header('Location: ../../Cr/printing.php?error=' . urlencode('Could not create printing request.'));
     exit;

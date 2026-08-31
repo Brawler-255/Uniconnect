@@ -29,13 +29,15 @@ require_once __DIR__ . "/../php/db_con.php";
 $id = (int)($_GET["id"] ?? 0);
 $stmt = $conn->prepare("
 SELECT s.*,u.email,u.phone,u.status user_status,
-       c.name class_name,c.program_id,c.level_id,c.academic_year_id,
-       p.name program_name,p.code program_code,
+       c.name class_name,c.program_id AS class_program_id,c.level_id,c.academic_year_id,
+       cp.name class_program_name,
+       sp.name selected_program_name,sp.code selected_program_code,
        ay.name academic_year,l.name level_name
 FROM students s
 JOIN users u ON u.id=s.user_id
 LEFT JOIN classes c ON c.id=s.class_id
-LEFT JOIN programs p ON p.id=c.program_id
+LEFT JOIN programs cp ON cp.id=c.program_id
+LEFT JOIN programs sp ON sp.id=s.program_id
 LEFT JOIN academic_years ay ON ay.id=c.academic_year_id
 LEFT JOIN levels l ON l.id=c.level_id
 WHERE s.id=?
@@ -54,13 +56,23 @@ ORDER BY py.id DESC
 ");
 $pay->bind_param("i",$student["user_id"]); $pay->execute(); $payments=$pay->get_result();
 
-$classes = $conn->query("
+$matching_classes = $conn->query("
 SELECT c.id,c.name,p.name program_name,l.name level_name,ay.name academic_year
 FROM classes c
 JOIN programs p ON p.id=c.program_id
 JOIN levels l ON l.id=c.level_id
 JOIN academic_years ay ON ay.id=c.academic_year_id
-WHERE c.status='active'
+WHERE c.status='active' AND c.program_id=" . (int)($student["program_id"] ?? 0) . "
+ORDER BY ay.name DESC,l.name
+");
+
+$other_classes = $conn->query("
+SELECT c.id,c.name,p.name program_name,l.name level_name,ay.name academic_year
+FROM classes c
+JOIN programs p ON p.id=c.program_id
+JOIN levels l ON l.id=c.level_id
+JOIN academic_years ay ON ay.id=c.academic_year_id
+WHERE c.status='active' AND c.program_id!=" . (int)($student["program_id"] ?? 0) . "
 ORDER BY p.name,c.name
 ");
 ?>
@@ -75,7 +87,7 @@ ORDER BY p.name,c.name
 <div><span>Payment</span><strong><span class="badge <?= $student["payment_status"] ?>"><?= htmlspecialchars($student["payment_status"]) ?></span></strong></div>
 <div><span>Student status</span><strong><?= htmlspecialchars($student["status"]) ?></strong></div>
 <div><span>Class</span><strong><?= htmlspecialchars($student["class_name"] ?? "Not assigned") ?></strong></div>
-<div><span>Program</span><strong><?= htmlspecialchars($student["program_name"] ?? "Not assigned") ?></strong></div>
+<div><span>Program (chosen at registration)</span><strong><?= htmlspecialchars($student["selected_program_name"] ? $student["selected_program_name"] . " (" . $student["selected_program_code"] . ")" : "Not set") ?></strong></div>
 </div>
 
 <form class="form-card" method="POST" action="../php/student_action.php">
@@ -85,11 +97,22 @@ ORDER BY p.name,c.name
 <label>Assign class</label>
 <select name="class_id" required>
 <option value="">Select class</option>
-<?php while($c=$classes->fetch_assoc()): ?>
+<?php if ($matching_classes->num_rows > 0): ?>
+<optgroup label="Matches student's chosen program">
+<?php while($c=$matching_classes->fetch_assoc()): ?>
 <option value="<?= (int)$c["id"] ?>" <?= (int)$student["class_id"]===(int)$c["id"]?'selected':'' ?>>
 <?= htmlspecialchars($c["program_name"]." — ".$c["name"]." — ".$c["level_name"]." — ".$c["academic_year"]) ?>
 </option>
 <?php endwhile; ?>
+</optgroup>
+<?php endif; ?>
+<optgroup label="Other classes">
+<?php while($c=$other_classes->fetch_assoc()): ?>
+<option value="<?= (int)$c["id"] ?>" <?= (int)$student["class_id"]===(int)$c["id"]?'selected':'' ?>>
+<?= htmlspecialchars($c["program_name"]." — ".$c["name"]." — ".$c["level_name"]." — ".$c["academic_year"]) ?>
+</option>
+<?php endwhile; ?>
+</optgroup>
 </select>
 
 <div class="button-row">

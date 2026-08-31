@@ -77,6 +77,14 @@ $current = basename($_SERVER["PHP_SELF"]);
         </div>
 
         <a
+            href="academic_structure.php"
+            class="nav-link <?= $current === 'academic_structure.php' ? 'active' : '' ?>"
+        >
+            <span class="nav-icon">🏛</span>
+            Academic Structure
+        </a>
+
+        <a
             href="classes.php"
             class="nav-link <?= $current === 'classes.php' ? 'active' : '' ?>"
         >

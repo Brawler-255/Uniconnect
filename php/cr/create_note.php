@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../../includes/cr_auth.php';
-require_once __DIR__ . '/../../includes/cloudinary_helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../../Cr/notes.php');
@@ -55,22 +54,32 @@ if (!in_array($extension, $allowed, true)) {
     exit;
 }
 
-$uploaded_url = cloudinary_upload_file($file['tmp_name'], 'uniconnect/notes');
+$upload_dir = __DIR__ . '/../../uploads/notes/';
+if (!is_dir($upload_dir)) {
+    mkdir($upload_dir, 0755, true);
+}
 
-if (!$uploaded_url) {
+$new_filename = 'note_' . $user_id . '_' . bin2hex(random_bytes(12)) . '.' . $extension;
+$file_path = $upload_dir . $new_filename;
+
+if (!move_uploaded_file($file['tmp_name'], $file_path)) {
     header('Location: ../../Cr/notes.php?error=' . urlencode('Unable to upload the file.'));
     exit;
 }
 
+$relative_path = 'uploads/notes/' . $new_filename;
 $file_size = (int) $file['size'];
 
 $stmt = $conn->prepare("
     INSERT INTO notes (module_id, uploaded_by, title, file_path, file_size, created_at)
     VALUES (?, ?, ?, ?, ?, NOW())
 ");
-$stmt->bind_param('iissi', $module_id, $user_id, $title, $uploaded_url, $file_size);
+$stmt->bind_param('iissi', $module_id, $user_id, $title, $relative_path, $file_size);
 
 if (!$stmt->execute()) {
+    if (file_exists($file_path)) {
+        unlink($file_path);
+    }
     $stmt->close();
     header('Location: ../../Cr/notes.php?error=' . urlencode('Could not save the note.'));
     exit;

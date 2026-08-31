@@ -1,7 +1,6 @@
 <?php
 
 require_once "../includes/cr_auth.php";
-require_once "../includes/cloudinary_helper.php";
 
 $stmt = $conn->prepare("
     SELECT a.id, a.title, a.message, a.type, a.created_at, a.attachment_path, a.attachment_type,
@@ -88,9 +87,9 @@ $error = $_GET['error'] ?? '';
                     <p><?= nl2br(htmlspecialchars($a['message'])) ?></p>
                     <?php if (!empty($a['attachment_path'])): ?>
                         <?php if ($a['attachment_type'] === 'image'): ?>
-                            <img src="<?= htmlspecialchars(asset_url($a['attachment_path'])) ?>" alt="Attachment" style="max-width:100%;border-radius:8px;margin-top:10px;">
+                            <img src="../<?= htmlspecialchars($a['attachment_path']) ?>" alt="Attachment" style="max-width:100%;border-radius:8px;margin-top:10px;">
                         <?php else: ?>
-                            <p><a class="crs-btn" href="<?= htmlspecialchars(asset_url($a['attachment_path'])) ?>" target="_blank" rel="noopener">Open attachment</a></p>
+                            <p><a class="crs-btn" href="../<?= htmlspecialchars($a['attachment_path']) ?>" target="_blank" rel="noopener">Open attachment</a></p>
                         <?php endif; ?>
                     <?php endif; ?>
                 </article>

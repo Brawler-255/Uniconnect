@@ -41,11 +41,12 @@ if ($filter === "pending") {
 $stmt = $conn->prepare("
 SELECT s.id,s.user_id,s.full_name,s.registration_number,s.class_id,s.status student_status,
        s.payment_status,u.email,u.phone,u.status user_status,
-       c.name class_name,p.name program_name
+       c.name class_name,cp.name class_program_name,sp.name selected_program_name
 FROM students s
 JOIN users u ON u.id=s.user_id
 LEFT JOIN classes c ON c.id=s.class_id
-LEFT JOIN programs p ON p.id=c.program_id
+LEFT JOIN programs cp ON cp.id=c.program_id
+LEFT JOIN programs sp ON sp.id=s.program_id
 $where
 ORDER BY s.id DESC
 ");
@@ -73,7 +74,7 @@ $students = $stmt->get_result();
 <tr>
 <td><strong><?= htmlspecialchars($s["full_name"]) ?></strong><br><small><?= htmlspecialchars($s["email"]) ?></small></td>
 <td><?= htmlspecialchars($s["registration_number"]) ?></td>
-<td><?= htmlspecialchars($s["class_name"] ?? "Not assigned") ?><br><small><?= htmlspecialchars($s["program_name"] ?? "") ?></small></td>
+<td><?= htmlspecialchars($s["class_name"] ?? "Not assigned") ?><br><small><?= htmlspecialchars($s["class_name"] ? $s["class_program_name"] : ($s["selected_program_name"] ?? "No program selected")) ?></small></td>
 <td><span class="badge <?= $s["user_status"] ?>"><?= htmlspecialchars($s["user_status"]) ?></span></td>
 <td><span class="badge <?= $s["payment_status"] ?>"><?= htmlspecialchars($s["payment_status"]) ?></span></td>
 <td><a class="btn small" href="student_view.php?id=<?= (int)$s["id"] ?>">View</a></td>

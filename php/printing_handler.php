@@ -1,7 +1,6 @@
 <?php
 
 require_once '../includes/student_auth.php';
-require_once '../includes/cloudinary_helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../Student/printing.php');
@@ -133,15 +132,40 @@ if (!in_array($extension, $allowed_extensions, true)) {
 |--------------------------------------------------------------------------
 */
 
+$upload_dir = __DIR__ . '/../uploads/printing/';
+
+if (!is_dir($upload_dir)) {
+    mkdir($upload_dir, 0755, true);
+}
+
+
 /*
 |--------------------------------------------------------------------------
-| Upload to Cloudinary
+| Generate secure filename
 |--------------------------------------------------------------------------
 */
 
-$uploaded_url = cloudinary_upload_file($file['tmp_name'], 'uniconnect/printing');
+$new_filename =
+    'print_' .
+    $student_id . '_' .
+    bin2hex(random_bytes(12)) .
+    '.' .
+    $extension;
 
-if (!$uploaded_url) {
+
+$file_path = $upload_dir . $new_filename;
+
+
+/*
+|--------------------------------------------------------------------------
+| Move file
+|--------------------------------------------------------------------------
+*/
+
+if (!move_uploaded_file(
+    $file['tmp_name'],
+    $file_path
+)) {
 
     header(
         'Location: ../Student/printing.php?error=' .
@@ -150,6 +174,17 @@ if (!$uploaded_url) {
 
     exit;
 }
+
+
+/*
+|--------------------------------------------------------------------------
+| Store relative path
+|--------------------------------------------------------------------------
+*/
+
+$relative_path =
+    'uploads/printing/' .
+    $new_filename;
 
 
 /*
@@ -194,7 +229,7 @@ $stmt->bind_param(
     $group_members_json,
     $copies,
     $pages,
-    $uploaded_url,
+    $relative_path,
     $instructions
 );
 
@@ -206,6 +241,10 @@ if (!$stmt->execute()) {
     | Remove uploaded file if database insert fails
     |--------------------------------------------------------------------------
     */
+
+    if (file_exists($file_path)) {
+        unlink($file_path);
+    }
 
     $stmt->close();
 

@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../../includes/cr_auth.php';
-require_once __DIR__ . '/../../includes/cloudinary_helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../../Cr/announcements.php');
@@ -45,12 +44,16 @@ if (!empty($_FILES['attachment']['name']) && $_FILES['attachment']['error'] === 
         exit;
     }
 
-    $uploaded_url = cloudinary_upload_file($file['tmp_name'], 'uniconnect/announcements');
-    if (!$uploaded_url) {
+    $dir = __DIR__ . '/../../uploads/announcements/';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    $filename = bin2hex(random_bytes(16)) . '.' . $ext;
+    if (!move_uploaded_file($file['tmp_name'], $dir . $filename)) {
         header('Location: ../../Cr/announcements.php?error=' . urlencode('Unable to upload attachment.'));
         exit;
     }
-    $attachment_path = $uploaded_url;
+    $attachment_path = 'uploads/announcements/' . $filename;
     $attachment_type = $type_map[$ext];
 }
 

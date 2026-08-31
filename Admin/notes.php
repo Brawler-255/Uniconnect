@@ -3,7 +3,6 @@ $page_title = 'Notes | UniConnect';
 $page_heading = 'Notes';
 require_once __DIR__ . "/../includes/admin_auth.php";
 require_once __DIR__ . "/../php/db_con.php";
-require_once __DIR__ . "/../includes/cloudinary_helper.php";
 ?>
 <!doctype html>
 <html lang="en">
@@ -34,13 +33,15 @@ if ($_SERVER["REQUEST_METHOD"]==="POST" && isset($_FILES["file"])) {
     $allowed=["pdf","doc","docx"];
     $ext=strtolower(pathinfo($file["name"],PATHINFO_EXTENSION));
     if($file["error"]===UPLOAD_ERR_OK && in_array($ext,$allowed,true) && $file["size"]<=15*1024*1024) {
-        $uploaded_url = cloudinary_upload_file($file["tmp_name"], "uniconnect/notes");
-        if ($uploaded_url) {
-            $size=(int)$file["size"]; $uid=(int)$_SESSION["user_id"];
-            $stmt=$conn->prepare("INSERT INTO notes(module_id,uploaded_by,title,file_path,file_size) VALUES(?,?,?,?,?)");
-            $stmt->bind_param("iissi",$module_id,$uid,$title,$uploaded_url,$size);$stmt->execute();
-            header("Location: notes.php");exit;
-        }
+        $dir=__DIR__."/../uploads/notes";
+        if(!is_dir($dir)) mkdir($dir,0755,true);
+        $filename=bin2hex(random_bytes(16)).".".$ext;
+        $relative="uploads/notes/".$filename;
+        move_uploaded_file($file["tmp_name"],$dir."/".$filename);
+        $size=(int)$file["size"]; $uid=(int)$_SESSION["user_id"];
+        $stmt=$conn->prepare("INSERT INTO notes(module_id,uploaded_by,title,file_path,file_size) VALUES(?,?,?,?,?)");
+        $stmt->bind_param("iissi",$module_id,$uid,$title,$relative,$size);$stmt->execute();
+        header("Location: notes.php");exit;
     }
 }
 $rows=$conn->query("SELECT n.*,m.code module_code,m.name module_name,u.name uploader FROM notes n JOIN modules m ON m.id=n.module_id JOIN users u ON u.id=n.uploaded_by ORDER BY n.id DESC");

@@ -79,3 +79,18 @@ ALTER TABLE `timetables`
 ALTER TABLE `timetables`
     ADD CONSTRAINT `timetables_venue_id_fk`
         FOREIGN KEY (`venue_id`) REFERENCES `venues` (`id`) ON DELETE SET NULL;
+
+
+-- ---------------------------------------------------------------------
+-- Phase 4 (Student program selection at registration)
+-- ---------------------------------------------------------------------
+
+-- Captures the College/Department/Program a student selects during
+-- registration, independent of `class_id` (which Admin still assigns
+-- at approval time, since a class also needs a level + academic year).
+ALTER TABLE `students`
+    ADD COLUMN `program_id` INT(10) UNSIGNED NULL DEFAULT NULL AFTER `class_id`;
+
+ALTER TABLE `students`
+    ADD CONSTRAINT `students_program_id_fk`
+        FOREIGN KEY (`program_id`) REFERENCES `programs` (`id`) ON DELETE SET NULL;

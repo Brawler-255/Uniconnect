@@ -1,6 +1,5 @@
 <?php
 require_once '../includes/student_auth.php';
-require_once '../includes/cloudinary_helper.php';
 
 $notes = [];
 if ($program_id !== null) {
@@ -55,8 +54,8 @@ if ($program_id !== null) {
                     <p>Uploaded by: <?= htmlspecialchars($note['uploaded_by_name']) ?></p>
                     <small><?= htmlspecialchars($note['created_at']) ?> · <?= number_format(((int)$note['file_size']) / 1024, 1) ?> KB</small>
                     <p style="margin-top:10px;">
-                        <a class="btn" href="<?= htmlspecialchars(asset_url($note['file_path'])) ?>" target="_blank" rel="noopener">View</a>
-                        <a class="btn btn-secondary" href="<?= htmlspecialchars(asset_url($note['file_path'])) ?>" target="_blank" rel="noopener">Download</a>
+                        <a class="btn" href="../<?= htmlspecialchars($note['file_path']) ?>" target="_blank" rel="noopener">View</a>
+                        <a class="btn btn-secondary" href="../<?= htmlspecialchars($note['file_path']) ?>" download>Download</a>
                     </p>
                 </div>
             <?php endforeach; ?>

@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../includes/stationary_auth.php';
-require_once __DIR__ . '/../includes/cloudinary_helper.php';
 
 $stats = ['submitted' => 0, 'processing' => 0, 'printing' => 0, 'ready' => 0, 'delivered' => 0];
 $statRows = $conn->query("SELECT status, COUNT(*) AS total FROM print_orders GROUP BY status");
@@ -119,7 +118,7 @@ $error = $_GET['error'] ?? '';
                             <td><span class="stn-status <?= htmlspecialchars($o['status']) ?>"><?= htmlspecialchars(ucfirst($o['status'])) ?></span></td>
                             <td>
                                 <a class="stn-btn stn-btn-outline" href="cover_page.php?id=<?= (int) $o['id'] ?>" target="_blank" rel="noopener">Open</a>
-                                <br><a class="stn-btn stn-btn-outline" style="margin-top:6px;" href="<?= htmlspecialchars(asset_url($o['file_path'])) ?>" target="_blank" rel="noopener">Document</a>
+                                <br><a class="stn-btn stn-btn-outline" style="margin-top:6px;" href="../<?= htmlspecialchars($o['file_path']) ?>" target="_blank" rel="noopener">Document</a>
                             </td>
                             <td>
                                 <form class="stn-inline-form" method="POST" action="../php/stationary/update_print_status.php">

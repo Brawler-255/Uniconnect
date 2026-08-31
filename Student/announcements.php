@@ -1,6 +1,5 @@
 <?php
 require_once '../includes/student_auth.php';
-require_once '../includes/cloudinary_helper.php';
 
 $announcements = [];
 $stmt = $conn->prepare("SELECT a.id, a.title, a.message, a.type, a.created_at, a.attachment_path, a.attachment_type, u.name AS posted_by
@@ -45,11 +44,11 @@ $stmt->close();
                     <?php if (!empty($a['attachment_path'])): ?>
                         <div class="announcement-attachment">
                             <?php if ($a['attachment_type'] === 'image'): ?>
-                                <img src="<?= htmlspecialchars(asset_url($a['attachment_path'])) ?>" alt="Announcement image">
+                                <img src="../<?= htmlspecialchars($a['attachment_path']) ?>" alt="Announcement image">
                             <?php else:
                                 $ext = strtoupper(pathinfo($a['attachment_path'], PATHINFO_EXTENSION));
                             ?>
-                                <a class="btn btn-secondary" href="<?= htmlspecialchars(asset_url($a['attachment_path'])) ?>" target="_blank" rel="noopener">
+                                <a class="btn btn-secondary" href="../<?= htmlspecialchars($a['attachment_path']) ?>" target="_blank" rel="noopener">
                                     Open attachment (<?= htmlspecialchars($ext) ?>)
                                 </a>
                             <?php endif; ?>
